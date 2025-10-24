@@ -1,0 +1,25 @@
+services:
+  streamlit-app:
+    build: .
+    image: cic:1.0
+    container_name: produccion-cic
+    ports:
+      - "8501:8501"
+    environment:
+      # Variables de conexión a SQL Server
+      DB_SERVER: host.docker.internal,14330
+      DB_DATABASE: ForceSyncDB_Worker
+      DB_USERNAME: sa
+      DB_PASSWORD: 1234
+      DB_DRIVER: ODBC Driver 17 for SQL Server
+    volumes:
+      - .:/app
+    networks:
+      - cic-network
+    extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+
+networks:
+  cic-network:
+    driver: bridge

@@ -1,0 +1,35 @@
+cd "C:\Users\E-PIM_15\OneDrive - GRUPO PLASMA AUTOMATION S.A. DE C.V\Escritorio\EntornosPython"
+.\vendedores_modelo\Scripts\activate
+cd "C:\CIC_WebApp"
+streamlit run main.py
+
+
+
+cd "C:\Users\E-PIM_15\OneDrive - GRUPO PLASMA AUTOMATION S.A. DE C.V\Escritorio\EntornosPython"
+.\vendedores_modelo\Scripts\activate
+cd "C:\Proyecto CIC"
+streamlit run ventasMovilidad.py
+
+
+cd "C:\Users\E-PIM_15\OneDrive - GRUPO PLASMA AUTOMATION S.A. DE C.V\Escritorio\EntornosPython"
+.\vendedores_modelo\Scripts\activate
+cd "C:\Proyecto CIC"
+streamlit run visitasMovilidad.py #visitas presenciales vs movilidas
+
+
+cd "C:\Users\E-PIM_15\OneDrive - GRUPO PLASMA AUTOMATION S.A. DE C.V\Escritorio\EntornosPython"
+.\vendedores_modelo\Scripts\activate
+cd "C:\Proyecto CIC"
+streamlit run visitasVentas.py #visitas presenciales vs ventas
+
+
+cd "C:\Users\E-PIM_15\OneDrive - GRUPO PLASMA AUTOMATION S.A. DE C.V\Escritorio\EntornosPython"
+.\vendedores_modelo\Scripts\activate
+cd "C:\Proyecto CIC"
+streamlit run tareasActividades.py #tareas planeadas vs actividades ejecutadas
+total tareas 
+
+cd "C:\Users\E-PIM_15\OneDrive - GRUPO PLASMA AUTOMATION S.A. DE C.V\Escritorio\EntornosPython"
+.\vendedores_modelo\Scripts\activate
+cd "C:\Proyecto CIC"
+streamlit run actividadesMovilidad.py
