@@ -1,15 +1,26 @@
 # modelo/db_connection.py -> Se corre en local
 import pyodbc
 import streamlit as st
+from dotenv import load_dotenv
+import os
 
 class DatabaseConnection:
     def __init__(self):
+        # self.config = {
+        #     "SERVER": r"E-PIM_15\SQLEXPRESS",
+        #     "DATABASE": "ForceSyncDB_Worker",
+        #     "USERNAME": "sa",
+        #     "PASSWORD": "1234",
+        #     "DRIVER": "ODBC Driver 17 for SQL Server"
+        # }
+        load_dotenv()
+
         self.config = {
-            "SERVER": r"E-PIM_15\SQLEXPRESS",
-            "DATABASE": "ForceSyncDB_Worker",
-            "USERNAME": "sa",
-            "PASSWORD": "1234",
-            "DRIVER": "ODBC Driver 17 for SQL Server"
+            "SERVER": os.getenv("SERVER"),
+            "DATABASE": os.getenv("DATABASE"),
+            "USERNAME": os.getenv("USERNAME"),
+            "PASSWORD": os.getenv("PASSWORD"),
+            "DRIVER": os.getenv("DRIVER")
         }
     
     '''Cadena de conexion al servidor
