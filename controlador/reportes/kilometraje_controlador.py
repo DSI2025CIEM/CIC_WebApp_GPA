@@ -1,4 +1,3 @@
-# controlador/reportes/kilometraje_controlador.py
 import streamlit as st
 from vista.base_vista import BaseVista
 from vista.kilometraje_vista import KilometrajeVista
@@ -13,84 +12,184 @@ class KilometrajeControlador(BaseVista):
     def ejecutar_vista_kilometraje(self):
         self.mostrar_titulo("🚗 Registro del Kilometraje GPS")
 
-        with st.form("Ingrese Kilometraje"):
-            vendedor = self.kilometraje_vista.vendedores_real_selectbox()
-            kilometros = self.kilometraje_vista.valor_kilometraje_input()
-            descripcion = self.kilometraje_vista.descripcion_input()
-            fecha_movilidad = self.kilometraje_vista.fechaKilometraje_input()
+        # --- Inicializar variables ---
+        if "kilometros_input" not in st.session_state:
+            st.session_state.kilometros_input = None
+        if "reset_kilometraje" not in st.session_state:
+            st.session_state.reset_kilometraje = False
 
-            submit_button = st.form_submit_button("Guardar Kilometraje", use_container_width=True)
+        # --- Reiniciar valor si se acaba de guardar ---
+        if st.session_state.reset_kilometraje:
+            st.session_state.kilometros_input = None
+            st.session_state.reset_kilometraje = False
 
-            if submit_button:
+        # --- Entradas de usuario ---
+        vendedor = self.kilometraje_vista.vendedores_real_selectbox()
+        kilometros = st.number_input(
+            "Kilómetros del día:",
+            min_value=0.0,
+            step=50.0,
+            format="%.2f",
+            key="kilometros_input"
+        )
+        descripcion = self.kilometraje_vista.descripcion_input()
+        fecha_movilidad = self.kilometraje_vista.fechaKilometraje_input()
 
-                if kilometros is None:
-                    st.warning("Ingrese Kilometros Validos")
-                else:
-                    self.kilometraje_modelo.insertar_kilometraje(
-                        vendedor=vendedor,
-                        kilometros=kilometros,
-                        descripcion=descripcion,
-                        fecha_movilidad=fecha_movilidad
-                    )
-        
-        # Mostrar tabla de registros
-        st.markdown("---")  # Separador visual
-        st.subheader("📋 Registros de Kilometraje")
-        
-        # Opción para seleccionar cuántos registros mostrar
+        # --- Botón habilitado solo si hay valor válido ---
+        guardar_habilitado = kilometros != None
+        guardar = st.button(
+            "Guardar Kilometraje",
+            use_container_width=True,
+            disabled=not guardar_habilitado
+        )
+
+        if guardar:
+            exito = self.kilometraje_modelo.insertar_kilometraje(
+                vendedor=vendedor,
+                kilometros=kilometros,
+                descripcion=descripcion,
+                fecha_movilidad=fecha_movilidad
+            )
+            if exito:
+                st.session_state.reset_kilometraje = True
+                st.success("✅ Registro guardado correctamente.")
+                st.rerun()
+
+        # --- Mostrar registros ---
+        st.markdown("---")
+        # st.subheader("📋 Registros de Kilometraje")
+
         col1, col2 = st.columns([3, 1])
         with col2:
-            # --- En tu interfaz Streamlit ---
             limite = st.selectbox(
                 "Mostrar últimos:",
                 options=["Todos", 10, 25, 50, 100],
-                index=2  # por defecto 25
+                index=2
             )
 
-        
-        # Obtener y mostrar los datos
         df_registros = self.kilometraje_modelo.obtener_registros_kilometraje(limite)
-        
+
         if df_registros is not None and not df_registros.empty:
-            # Formatear las columnas para mejor visualización
             df_display = df_registros.copy()
             
-            # Formatear fechas
-            if 'Fecha_Movilidad' in df_display.columns:
-                df_display['Fecha_Movilidad'] = pd.to_datetime(df_display['Fecha_Movilidad']).dt.strftime('%d/%m/%Y')
+            # --- Formatear columnas para visualización ---
+            df_display["Fecha_Movilidad"] = pd.to_datetime(df_display["Fecha_Movilidad"]).dt.date
+            df_display["Fecha_Registro"] = pd.to_datetime(df_display["Fecha_Registro"]).dt.strftime("%d/%m/%Y %H:%M")
+            df_display["Kilometros"] = df_display["Kilometros"].apply(lambda x: round(x, 2))
             
-            if 'Fecha_Registro' in df_display.columns:
-                df_display['Fecha_Registro'] = pd.to_datetime(df_display['Fecha_Registro']).dt.strftime('%d/%m/%Y %H:%M')
+            # Reordenar columnas para mostrar ID primero (si existe)
+            if "id_MovilidadRegistro" in df_display.columns:
+                columnas = ["id_MovilidadRegistro"] + [col for col in df_display.columns if col != "id_MovilidadRegistro"]
+                df_display = df_display[columnas]
+
+            # # --- Mostrar tabla ---
+            # st.dataframe(df_display, use_container_width=True, hide_index=True)
+
+            # --- Mostrar tabla con selección múltiple ---
+            st.markdown("### 📋 Registros de Kilometraje")
             
-            # Formatear kilómetros con comas
-            if 'Kilometros' in df_display.columns:
-                df_display['Kilometros'] = df_display['Kilometros'].apply(lambda x: f"{x:,.2f}")
-            
-            # Renombrar columnas para mejor presentación
-            df_display.columns = ['Vendedor', 'Kilómetros', 'Descripción', 'Fecha Movilidad', 'Fecha Registro']
-            
-            # Mostrar la tabla
-            st.dataframe(
+            # Configuración de selección en el dataframe
+            event = st.dataframe(
                 df_display,
                 use_container_width=True,
-                hide_index=True
+                hide_index=True,
+                on_select="rerun",
+                selection_mode="multi-row"
             )
             
-            # # Mostrar resumen estadístico
-            # st.markdown("---")
-            # col1, col2, col3 = st.columns(3)
+            # Obtener las filas seleccionadas
+            filas_seleccionadas = event.selection.rows
             
-            # with col1:
-            #     total_km = df_registros['Kilometros'].sum()
-            #     st.metric("Total Kilómetros", f"{total_km:,.2f} km")
-            
-            # with col2:
-            #     promedio_km = df_registros['Kilometros'].mean()
-            #     st.metric("Promedio", f"{promedio_km:,.2f} km")
-            
-            # with col3:
-            #     total_registros = len(df_registros)
-            #     st.metric("Total Registros", total_registros)
-        
+            if filas_seleccionadas:
+                # st.info(f"📌 {len(filas_seleccionadas)} registro(s) seleccionado(s)")
+                
+                # Inicializar estados para confirmación
+                if "mostrar_confirmacion_multi" not in st.session_state:
+                    st.session_state.mostrar_confirmacion_multi = False
+                if "registros_a_eliminar" not in st.session_state:
+                    st.session_state.registros_a_eliminar = []
+
+                # Botón para eliminar seleccionados
+                eliminar_btn = st.button(
+                    f"Eliminar {len(filas_seleccionadas)} registro(s) seleccionado(s)",
+                    use_container_width=True,
+                    type="primary"
+                )
+                
+                if eliminar_btn:
+                    st.session_state.mostrar_confirmacion_multi = True
+                    st.session_state.registros_a_eliminar = filas_seleccionadas
+                
+                # Mostrar diálogo de confirmación
+                if st.session_state.mostrar_confirmacion_multi:
+                    st.warning("⚠️ ¿Estás seguro de que deseas eliminar estos registros?")
+                    
+                    # Mostrar detalles de los registros a eliminar
+                    st.markdown("**Registros que serán eliminados:**")
+                    registros_info = []
+                    for idx in st.session_state.registros_a_eliminar:
+                        row = df_display.iloc[idx]
+                        if "id_MovilidadRegistro" in df_display.columns:
+                            info = f"• ID: {row['id_MovilidadRegistro']} - {row['Vendedor']} - {row['Fecha_Movilidad']} - {row['Kilometros']} km"
+                        else:
+                            info = f"• {row['Vendedor']} - {row['Fecha_Movilidad']} - {row['Kilometros']} km"
+                        registros_info.append(info)
+                    
+                    for info in registros_info:
+                        st.markdown(info)
+                    
+                    col1, col2, col3 = st.columns([1, 1, 2])
+                    
+                    with col1:
+                        confirmar = st.button("✅ Sí, eliminar", use_container_width=True, type="primary")
+                    
+                    with col2:
+                        cancelar = st.button("❌ Cancelar", use_container_width=True)
+                    
+                    # Confirmar eliminación
+                    if confirmar:
+                        errores = 0
+                        eliminados = 0
+                        
+                        for idx in st.session_state.registros_a_eliminar:
+                            row = df_display.iloc[idx]
+                            
+                            # Si existe ID, eliminar por ID
+                            if "id_MovilidadRegistro" in df_display.columns:
+                                id_registro = int(row['id_MovilidadRegistro'])
+                                exito = self.kilometraje_modelo.eliminar_kilometraje_por_id(id_registro)
+                            else:
+                                # Fallback al método anterior
+                                vendedor = row['Vendedor']
+                                fecha_mov = row['Fecha_Movilidad']
+                                kilometros_valor = float(row['Kilometros'])
+                                exito = self.kilometraje_modelo.eliminar_kilometraje(
+                                    vendedor, fecha_mov, kilometros_valor
+                                )
+                            
+                            if exito:
+                                eliminados += 1
+                            else:
+                                errores += 1
+                        
+                        # Mostrar resultado
+                        if eliminados > 0:
+                            st.success(f"✅ {eliminados} registro(s) eliminado(s) correctamente.")
+                        if errores > 0:
+                            st.error(f"❌ Error al eliminar {errores} registro(s).")
+                        
+                        # Limpiar estado y recargar
+                        st.session_state.mostrar_confirmacion_multi = False
+                        st.session_state.registros_a_eliminar = []
+                        st.rerun()
+                    
+                    # Cancelar
+                    if cancelar:
+                        st.session_state.mostrar_confirmacion_multi = False
+                        st.session_state.registros_a_eliminar = []
+                        st.rerun()
+            else:
+                # st.info("👆 Selecciona uno o más registros de la tabla para eliminarlos")
+                None
         else:
             st.info("No hay registros de kilometraje disponibles.")
