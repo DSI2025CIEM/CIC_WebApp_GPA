@@ -1,5 +1,3 @@
-#modelo/exceles_modelo.py
-
 import pandas as pd
 import requests
 import streamlit as st
@@ -30,6 +28,60 @@ def obtener_tipo_cambio(fecha: str, cache: dict) -> float:
 class ExcelesModelo:
     def __init__(self):
         self.db = DatabaseConnection()
+        
+        # Mapeo de columnas Excel a columnas de base de datos
+        self.mapeo_columnas = {
+            "Cliente/Trabajo: Nombre (agrupado)": "NombreCliente",
+            "Clase: Nombre (agrupado)": "Clase",
+            "Descripción": "Descripcion",
+            "Artículo": "Articulo",
+            "Tipo": "Tipo",
+            "Número de documento": "NumeroDeDocumento",
+            "Fecha": "Fecha",
+            "Cant. vendida": "CantidadVendida",
+            "Precio de venta": "PrecioDeVenta",
+            "Ingresos": "Ingresos",
+            "Números de serie": "NumerosDeSerie",
+            "Representante de ventas principal: Nombre": "RepresentanteDeVentas",
+            "Cliente/proyecto: ID_Cliente_FM": "Id_Cliente_FM",
+            "Cliente/proyecto: RFC": "Cliente_RFC",
+            "Moneda: Símbolo de moneda": "Moneda",
+            "Importe (moneda extranjera)": "Importe",
+            "Tipo de cambio": "TipoDeCambio",
+            "Precio unitario de cambio": "PrecioUnitario",
+            "Representante de ventas principal: ID_Vendedor_FM": "Id_Vendedor_FM",
+            "Estado de la transacción: Descripción": "EstadoTransaccion"
+        }
+
+    def mapear_columnas(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Mapea las columnas del Excel a los nombres de columnas de la base de datos
+        """
+        try:
+            # Crear copia del DataFrame
+            df_mapeado = df.copy()
+            
+            # Renombrar columnas según el mapeo
+            df_mapeado.rename(columns=self.mapeo_columnas, inplace=True)
+            
+            # Verificar qué columnas del mapeo están presentes
+            columnas_encontradas = [col_bd for col_excel, col_bd in self.mapeo_columnas.items() 
+                                   if col_excel in df.columns]
+            
+            columnas_faltantes = [col_bd for col_excel, col_bd in self.mapeo_columnas.items() 
+                                 if col_excel not in df.columns]
+            
+            if columnas_faltantes:
+                st.info(f"ℹ️ Columnas no encontradas en el Excel: {', '.join(columnas_faltantes)}")
+            
+            if columnas_encontradas:
+                st.success(f"✅ Columnas mapeadas correctamente: {len(columnas_encontradas)}")
+            
+            return df_mapeado
+            
+        except Exception as e:
+            st.error(f"Error al mapear columnas: {e}")
+            return df
 
     def obtener_meses_años_existentes(self):
         """Obtiene los meses y años que ya existen en la base de datos"""
@@ -135,17 +187,21 @@ class ExcelesModelo:
                 st.error("❌ El archivo está vacío")
                 return
             
-            # Verificar columnas requeridas
+            # PASO 1: Mapear columnas del Excel a nombres de BD
+            st.info("🔄 Mapeando columnas del Excel...")
+            df_mapeado = self.mapear_columnas(df)
+            
+            # Verificar columnas requeridas después del mapeo
             columnas_requeridas = ['Fecha', 'NombreCliente', 'RepresentanteDeVentas']
-            columnas_faltantes = [col for col in columnas_requeridas if col not in df.columns]
+            columnas_faltantes = [col for col in columnas_requeridas if col not in df_mapeado.columns]
             if columnas_faltantes:
                 st.error(f"❌ Faltan columnas requeridas: {', '.join(columnas_faltantes)}")
                 return
             
             st.info("🔍 Iniciando validación de fechas...")
             
-            # PRIMERA VALIDACIÓN: Verificar duplicados
-            hay_duplicados, duplicados, meses_años_excel = self.validar_fechas_duplicadas(df)
+            # SEGUNDA VALIDACIÓN: Verificar duplicados
+            hay_duplicados, duplicados, meses_años_excel = self.validar_fechas_duplicadas(df_mapeado)
             
             if hay_duplicados:
                 st.error("❌ **No se puede procesar el archivo**")
@@ -198,8 +254,8 @@ class ExcelesModelo:
                     hide_index=True
                 )
             
-            # Crear copia del DataFrame para trabajar
-            df_trabajo = df.copy()
+            # Crear copia del DataFrame para trabajar (ya mapeado)
+            df_trabajo = df_mapeado.copy()
             
             st.info("🔧 Procesando columnas numéricas...")
             
@@ -297,9 +353,9 @@ class ExcelesModelo:
                             NumeroDeDocumento, Fecha, CantidadVendida,
                             PrecioDeVenta, Ingresos, NumerosDeSerie, RepresentanteDeVentas,
                             Id_Cliente_FM, Cliente_RFC, Moneda, Importe, TipoDeCambio, PrecioUnitario,
-                            Id_Vendedor_FM, TipoDeCambioUSD, IngresosUSD
+                            Id_Vendedor_FM, TipoDeCambioUSD, IngresosUSD, EstadoTransaccion
                         )
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, (
                         row_clean.get("NombreCliente"),
                         row_clean.get("Clase"),
@@ -321,7 +377,8 @@ class ExcelesModelo:
                         float(row_clean["PrecioUnitario"]) if row_clean["PrecioUnitario"] is not None else None,
                         float(row_clean["Id_Vendedor_FM"]) if row_clean["Id_Vendedor_FM"] is not None else None,
                         float(row_clean["TipoDeCambioUSD"]) if row_clean["TipoDeCambioUSD"] is not None else None,
-                        float(row_clean["IngresosUSD"]) if row_clean["IngresosUSD"] is not None else None
+                        float(row_clean["IngresosUSD"]) if row_clean["IngresosUSD"] is not None else None,
+                        row_clean.get("EstadoTransaccion")
                     ))
                     registros_insertados += 1
                     
@@ -347,14 +404,15 @@ class ExcelesModelo:
             st.error(f"Detalle del error: {traceback.format_exc()}")
 
     def obtener_correos_validos(self):
-
-        """Obtiene los meses y años que ya existen en la base de datos"""
+        """Obtiene los correos válidos de usuarios activos"""
         query = """
-        SELECT Correo FROM dbo.UsuariosCIC WHERE Correo IS NOT NULL AND Status = 1"
+        SELECT Correo FROM dbo.UsuariosCIC WHERE Correo IS NOT NULL AND Status = 1
         """
         try:
             conn = self.db.get_connection()
             df_existentes = pd.read_sql_query(query, conn)
             conn.close()
+            return df_existentes
         except Exception as e:
-            print("Error")
+            st.error(f"Error al obtener correos válidos: {e}")
+            return pd.DataFrame()
