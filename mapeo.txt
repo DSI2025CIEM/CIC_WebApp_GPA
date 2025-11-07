@@ -1,0 +1,24 @@
+Necesito modificar exceles_modelo.py para que cuando mi file_uploader de exceles detecte el campo 'EstadoTransaccion' tambien agresgue sus datos.
+Los exceles que voy a cargar de ahora en adelante tienen los nombres de Columnas Excel que están en el mapeo que hice, del otro lado de la flecha se encuantran las columnas que coinciden con mi tabla dev_Detalle_Corregida, necesito que se registren correctamente los datos de mi excel a mi tabla dev_Detalle_Corregida segun la compatibilidad del nombre de sus columnas.
+
+Columnas Excel | dev_Detalle_Corregida
+Cliente/Trabajo: Nombre (agrupado) -> NombreCliente
+Clase: Nombre (agrupado) -> Clase
+Descripción -> Descripcion
+Artículo -> Articulo
+Tipo -> Tipo
+Número de documento -> NumeroDeDocumento
+Fecha -> Fecha
+Cant. vendida -> CantidadVendida
+Precio de venta -> PrecioDeVenta
+Ingresos -> Ingresos
+Números de serie -> NumerosDeSerie
+Representante de ventas principal: Nombre -> RepresentanteDeVentas
+Cliente/proyecto: ID_Cliente_FM -> Id_Cliente_FM
+Cliente/proyecto: RFC -> Cliente_RFC
+Moneda: Símbolo de moneda -> Moneda
+Importe (moneda extranjera) -> Importe
+Tipo de cambio ->  TipoDeCambio
+Precio unitario de cambio -> PrecioUnitario
+Representante de ventas principal: ID_Vendedor_FM -> Id_Vendedor_FM
+Estado de la transacción: Descripción -> EstadoTransaccion
